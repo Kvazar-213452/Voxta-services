@@ -53,7 +53,7 @@ class EncryptionServer {
         final result = encryptionMsg(publicKey, message);
         
         return Response.ok(
-          json.encode(result),
+          json.encode({'code': 1, 'message' : result}),
           headers: {'Content-Type': 'application/json'},
         );
       } catch (e) {
@@ -77,7 +77,7 @@ class EncryptionServer {
         final result = decryptionServer(encryptedData);
         
         return Response.ok(
-          json.encode({'message': result}),
+          json.encode({'code': 1, 'message': result}),
           headers: {'Content-Type': 'application/json'},
         );
       } catch (e) {

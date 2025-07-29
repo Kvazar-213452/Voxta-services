@@ -22,3 +22,16 @@ export function transforUser(user: UserConfig): User {
 export function generateSixDigitCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
+
+export function safeParseJSON(input: any): any {
+    if (typeof input === 'string') {
+        try {
+            return JSON.parse(input);
+        } catch (e) {
+            console.error("JSON parse error:", e);
+            return null;
+        }
+    }
+    return input;
+}
+

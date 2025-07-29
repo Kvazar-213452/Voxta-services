@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import { encryptionMsg, decryptionMsg } from '../utils/cryptoFunc';
 import { getMongoClient } from '../models/getMongoClient';
-import { transforUser } from '../utils/utils'
+import { transforUser, safeParseJSON } from '../utils/utils'
 
 dotenv.config();
 
@@ -19,7 +19,7 @@ export async function loginHandler(req: Request, res: Response): Promise<void> {
     }
 
     const decrypted: any = await decryptionMsg(data, type);
-    const parsed: LoginData = JSON.parse(decrypted);
+    const parsed: LoginData = safeParseJSON(decrypted);
     const name = parsed.name;
     const password = parsed.password;
 
@@ -66,10 +66,9 @@ export async function loginHandler(req: Request, res: Response): Promise<void> {
     });
 
     const encrypted = await encryptionMsg(key, responsePayload, type);
-    console.log(encrypted)
     res.json({ code: 1, data: encrypted });
   } catch (err) {
-
+    console.log(err)
     res.status(500).json({ code: 0, error: 'error_server' });
   }
 }

@@ -32,7 +32,7 @@ export async function encryptionMsg(key: string, dataToSend: string, type: strin
       headers: {'Content-Type': 'application/json'}
     });
 
-    return response.data;
+    return response.data.message;
   } catch (error) {
     throw error;
   }

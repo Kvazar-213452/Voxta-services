@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import { encryptionMsg, decryptionMsg } from '../utils/cryptoFunc';
 import { getMongoClient } from '../models/getMongoClient';
-import { transforUser } from '../utils/utils'
+import { transforUser, safeParseJSON } from '../utils/utils'
 
 dotenv.config();
 
@@ -19,9 +19,8 @@ export async function getInfoToJwtHandler(req: Request, res: Response): Promise<
     }
 
     const decrypted = await decryptionMsg(data, type);
-    const parsed = JSON.parse(decrypted);
+    const parsed = safeParseJSON(decrypted);
     const jwtToken = parsed.jwt;
-    console.log(jwtToken);
     const id = parsed.id;
 
     if (!jwtToken || !id) {
@@ -60,7 +59,7 @@ export async function getInfoToJwtHandler(req: Request, res: Response): Promise<
     }
 
     const dataToEncrypt = JSON.stringify(transforUser(foundUser));
-    const json = encryptionMsg(key, dataToEncrypt, type);
+    const json = await encryptionMsg(key, dataToEncrypt, type);
 
     res.json({ code: 1, data: json });
   } catch (e) {

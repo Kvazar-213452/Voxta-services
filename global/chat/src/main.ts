@@ -88,7 +88,7 @@ export function getIO(): Server {
   return io;
 }
 
-socketServer.listen(SOCKET_PORT, () => {
+socketServer.listen(SOCKET_PORT, '0.0.0.0', () => {
   console.log(`Socket.IO start на http://localhost:${SOCKET_PORT}`);
 });
 

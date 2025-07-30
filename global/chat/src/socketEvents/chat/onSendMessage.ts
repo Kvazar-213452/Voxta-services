@@ -6,6 +6,7 @@ import { generateId } from "../../utils/generateId";
 import { autoDecrypt } from "../../utils/crypto/autoCrypto";
 import { getIO } from '../../main';
 import { getServerIdToChat } from "../../utils/serverChats";
+import { onSendMessage as onSendMessage1 } from "../../utils/sendCreateChat";
 
 export function onSendMessage(socket: Socket): void {
   socket.on("send_message", async (data: { message: any, chatId: string, pubKey: string, crypto: string, type: string }) => {
@@ -24,7 +25,7 @@ export function onSendMessage(socket: Socket): void {
           message: data.message
         });
       } else if (data.type === 'online') {
-        let message = autoDecrypt(data.crypto, data.message);
+        let message = data.message;
 
         const client = await getMongoClient();
         const db: Db = client.db("chats");
@@ -40,11 +41,12 @@ export function onSendMessage(socket: Socket): void {
 
         await collection.insertOne(messageToInsert);
 
-        socket.emit("send_message_return", {
-          code: 1,
-          chatId: data.chatId,
-          message: messageToInsert
-        });
+        onSendMessage1(messageToInsert);
+        // socket.emit("send_message_return", {
+        //   code: 1,
+        //   chatId: data.chatId,
+        //   message: messageToInsert
+        // });
       }
     } catch (error) {
       console.error("send_message error:", error);

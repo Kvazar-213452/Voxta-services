@@ -114,7 +114,7 @@ export async function registerVerificationHandler(req: Request, res: Response): 
         user: JSON.stringify(transforUser(dataConfig), null, 2)
       });
 
-      const encrypted = encryptionMsg(key, responsePayload, type);
+      const encrypted = await encryptionMsg(key, responsePayload, type);
 
       res.json({ code: 1, data: encrypted });
     } else {

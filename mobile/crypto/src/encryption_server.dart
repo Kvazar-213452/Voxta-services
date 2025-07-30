@@ -46,12 +46,12 @@ class EncryptionServer {
       try {
         final body = await request.readAsString();
         final data = json.decode(body);
-        
+
         final publicKey = data['key'] as String;
         final message = data['data'] as String;
-        
+
         final result = encryptionMsg(publicKey, message);
-        
+
         return Response.ok(
           json.encode({'code': 1, 'message' : result}),
           headers: {'Content-Type': 'application/json'},
@@ -73,9 +73,9 @@ class EncryptionServer {
           'key': data['data']['key'] as String,
           'data': data['data']['data'] as String,
         };
-        
+
         final result = decryptionServer(encryptedData);
-        
+
         return Response.ok(
           json.encode({'code': 1, 'message': result}),
           headers: {'Content-Type': 'application/json'},
@@ -103,7 +103,7 @@ class EncryptionServer {
         .addMiddleware(logRequests())
         .addHandler(app);
 
-    final server = await serve(handler, 'localhost', 4002);
-    print('Сервер запущено на http://localhost:4002');
+    final server = await serve(handler, '0.0.0.0', 4002);
+    print('Сервер запущено на http://0.0.0.0:4002');
   }
 }

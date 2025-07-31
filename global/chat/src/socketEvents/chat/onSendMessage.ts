@@ -3,45 +3,47 @@ import { Db } from "mongodb";
 import { getMongoClient } from "../../models/mongoClient";
 import { verifyAuth } from "../../utils/verifyAuth";
 import { generateId } from "../../utils/generateId";
-import { autoDecrypt } from "../../utils/crypto/autoCrypto";
+import { decryptionMsg, encryptionMsg } from "../../utils/cryptoFunc";
+import { safeParseJSON } from "../../utils/utils";
 import { getIO } from '../../main';
 import { getServerIdToChat } from "../../utils/serverChats";
 import { onSendMessage as onSendMessage1 } from "../../utils/sendCreateChat";
 
 export function onSendMessage(socket: Socket): void {
-  socket.on("send_message", async (data: { message: any, chatId: string, pubKey: string, crypto: string, type: string }) => {
+  socket.on("send_message", async (data: { data: any, type: string, key: string }) => {
     try {
       const auth = verifyAuth(socket);
       if (!auth) return;
 
-      if (data.type === 'server') {
-        let idServer = getServerIdToChat(data.chatId);
+      let dataDec: any = await decryptionMsg(data.data, data.type);
+      dataDec = safeParseJSON(dataDec);
+
+      if (dataDec.typeChat === 'server') {
+        let idServer = getServerIdToChat(dataDec.chatId);
 
         getIO().to(String(idServer)).emit("send_msg", {
-          idChat: data.chatId,
+          idChat: dataDec.chatId,
           from: socket.data.userId,
           idUserServer: socket.id,
-          pubKey: data.pubKey,
-          message: data.message
+          pubKey: dataDec.pubKey,
+          message: dataDec.message
         });
-      } else if (data.type === 'online') {
-        let message = data.message;
-
+      } else if (dataDec.typeChat === 'online') {
         const client = await getMongoClient();
         const db: Db = client.db("chats");
 
-        const collection = db.collection<any>(data.chatId);
+        const collection = db.collection<any>(dataDec.chatId);
 
         const messageToInsert = {
           _id: generateId(12),
-          sender: message.sender,
-          content: message.content,
-          time: message.time
+          sender: dataDec.message.sender,
+          content: dataDec.message.content,
+          time: dataDec.message.time
         };
 
         await collection.insertOne(messageToInsert);
 
-        onSendMessage1(messageToInsert);
+        onSendMessage1(await encryptionMsg(data.key, JSON.stringify(messageToInsert), data.type));
         // socket.emit("send_message_return", {
         //   code: 1,
         //   chatId: data.chatId,

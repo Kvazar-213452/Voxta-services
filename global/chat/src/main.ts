@@ -2,7 +2,6 @@ import express, { Request, Response } from 'express';
 import http from 'http';
 import { Server, Socket } from 'socket.io';
 import dotenv from 'dotenv';
-import { initKeyLite, getKeyLite } from './utils/crypto/SPX_CriptoLite';
 import { onGetInfoChats } from './socketEvents/chat/onGetInfoChats';
 import { onLoadChatContent } from './socketEvents/chat/onLoadChatContent';
 import { onSendMessage } from './socketEvents/chat/onSendMessage';
@@ -21,7 +20,6 @@ import { onSaveSettingsChat } from './socketEvents/chat/onSaveSettingsChat';
 import { onAddFriend } from './socketEvents/friend/onAddFriend';
 import { onCreateChatServer } from './socketEvents/chat/onCreateChatServer';
 import { onNewChatCreateServer } from './socketEvents/chat/onNewChatCreateServer';
-import { onGetPubLiteKeySIS } from './socketEvents/crypto/onGetPubLiteKeySIS';
 import { onUpdataChatServer } from './socketEvents/server/onUpdataChatServer';
 
 import { authenticateFriends } from './services/friends';
@@ -37,12 +35,7 @@ export const SECRET_KEY = process.env.SECRET_KEY ?? 'default-secret-key';
 // ------------------------
 const app = express();
 
-initKeyLite();
 authenticateFriends();
-
-app.get('/public_key_lite', (req: Request, res: Response) => {
-  res.json({ key: getKeyLite().publicKey });
-});
 
 app.listen(EXPRESS_PORT, () => {
   console.log(`Express API запущено на http://localhost:${EXPRESS_PORT}`);
@@ -64,7 +57,6 @@ io.on('connection', (socket: Socket) => {
 
   onUpdataChatServer(socket);
   onCreateChatServer(socket);
-  onGetPubLiteKeySIS(socket);
   onNewChatCreateServer(socket);
   onAuthenticate(socket);
   onGetInfoChats(socket);

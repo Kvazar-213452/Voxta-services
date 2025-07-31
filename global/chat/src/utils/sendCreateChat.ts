@@ -10,7 +10,7 @@ export function sendCreateChat(userId: string, data: string, chatId: string) {
 
 export function onSendMessage(data: any) {
   getIO().sockets.sockets.forEach((socket) => {
-      socket.emit("send_message_return", { code: 1, chat: data  });
+      socket.emit("send_message_return", { code: 1, data: data  });
   });
 }
 

@@ -30,3 +30,16 @@ export async function getUserCode(code: string): Promise<any> {
     return "";
   }
 }
+
+export async function getUserCodeFromId(id: string): Promise<any> {
+  try {
+    const response = await axios.post("http://localhost:3007/get_code_via_id", {
+      idUser: id,
+    });
+
+    return response;
+  } catch (err) {
+    console.error("Error:", err);
+    return "";
+  }
+}

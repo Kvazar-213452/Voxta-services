@@ -22,6 +22,7 @@ import { onCreateChatServer } from './socketEvents/chat/onCreateChatServer';
 import { onNewChatCreateServer } from './socketEvents/chat/onNewChatCreateServer';
 import { onUpdataChatServer } from './socketEvents/server/onUpdataChatServer';
 import { onGetSelf } from './socketEvents/user/onGetSelf';
+import { onGetSelfFriendCode } from './socketEvents/user/onGetSelfFriendCode';
 
 import { authenticateFriends } from './services/friends';
 
@@ -56,6 +57,8 @@ const io = new Server(socketServer, {
 io.on('connection', (socket: Socket) => {
   console.log(`conect client: ${socket.id}`);
 
+  onGetSelfFriendCode(socket);
+  onGetSelf(socket);
   onGetSelf(socket);
   onUpdataChatServer(socket);
   onCreateChatServer(socket);

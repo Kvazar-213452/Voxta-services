@@ -31,6 +31,7 @@ public class FriendCode {
         server.createContext("/authenticate", new AuthenticateHandler());
         server.createContext("/add_user", new AddUserHandler());
         server.createContext("/get_id_via_code", new GetIdViaCodeHandler());
+        server.createContext("/get_code_via_id", new GetCodeViaIdHandler());
 
         server.setExecutor(Executors.newFixedThreadPool(10));
         server.start();
@@ -186,6 +187,53 @@ public class FriendCode {
 
             } catch (Exception e) {
                 System.err.println("Error in get_id_via_code: " + e.getMessage());
+                sendJsonResponse(exchange, 500, Map.of("code", 0, "error", "internal_server_error"));
+            }
+        }
+    }
+
+    static class GetCodeViaIdHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            setCorsHeaders(exchange);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+
+            if (exchange.getRequestMethod().equalsIgnoreCase("OPTIONS")) {
+                exchange.sendResponseHeaders(200, -1);
+                return;
+            }
+
+            if (!exchange.getRequestMethod().equalsIgnoreCase("POST")) {
+                sendErrorResponse(exchange, 405, "Method not allowed");
+                return;
+            }
+
+            try {
+                String requestBody = readRequestBody(exchange);
+                Map<String, Object> data = objectMapper.readValue(requestBody, new TypeReference<>() {});
+
+                Object userObj = data.get("idUser");
+                if (!(userObj instanceof String idUser) || idUser.isBlank()) {
+                    sendJsonResponse(exchange, 400, Map.of("code", 0, "error", "invalid_user_id"));
+                    return;
+                }
+
+                String foundCode = null;
+                for (Map.Entry<String, String> entry : FriendCodeVal.entrySet()) {
+                    if (entry.getValue().equals(idUser)) {
+                        foundCode = entry.getKey();
+                        break;
+                    }
+                }
+
+                if (foundCode != null) {
+                    sendJsonResponse(exchange, 200, Map.of("code", 1, "codeVal", foundCode));
+                } else {
+                    sendJsonResponse(exchange, 404, Map.of("code", 0, "error", "user_not_found"));
+                }
+
+            } catch (Exception e) {
+                System.err.println("Error in get_code_via_id: " + e.getMessage());
                 sendJsonResponse(exchange, 500, Map.of("code", 0, "error", "internal_server_error"));
             }
         }

@@ -27,7 +27,6 @@ if type == 0:
     subprocess.run(["git", "push"])
 if type == 1:
     services = [
-        (r"global\friend_code", "mvn compile exec:java"),
         (r"global\authentication", "npm run dev"),
         (r"global\data", "go run main.go"),
         (r"mobile\crypto", "dart run main.dart"),

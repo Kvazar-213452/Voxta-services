@@ -27,6 +27,7 @@ if type == 0:
     subprocess.run(["git", "push"])
 if type == 1:
     services = [
+        (r"global\chat", "npm run dev"),
         (r"global\authentication", "npm run dev"),
         (r"global\data", "go run main.go"),
         (r"mobile\crypto", "dart run main.dart"),
@@ -41,14 +42,6 @@ if type == 1:
         t = threading.Thread(target=run_service, args=(path, cmd))
         t.start()
         threads.append(t)
-
-    def delayed_chat():
-        time.sleep(8)
-        run_service(r"global\chat", "npm run dev")
-
-    chat_thread = threading.Thread(target=delayed_chat)
-    chat_thread.start()
-    threads.append(chat_thread)
 
     for t in threads:
         t.join()

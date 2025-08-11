@@ -17,9 +17,12 @@ import { onDelMemberInChat } from './socketEvents/chat/onDelMemberInChat';
 import { onSaveSettingsChat } from './socketEvents/chat/onSaveSettingsChat';
 import { onCreateChatServer } from './socketEvents/chat/onCreateChatServer';
 import { onNewChatCreateServer } from './socketEvents/chat/onNewChatCreateServer';
-import { onFindUser } from './socketEvents/chat/onFindUser';
 import { onUpdataChatServer } from './socketEvents/server/onUpdataChatServer';
 import { onGetSelf } from './socketEvents/user/onGetSelf';
+
+import { onGetKeyChat } from './socketEvents/chat/key/onGetKeyChat';
+import { onDelKeyChat } from './socketEvents/chat/key/onDelKeyChat';
+import { onGenerateKeyChat } from './socketEvents/chat/key/onGenerateKeyChat';
 
 dotenv.config();
 
@@ -50,7 +53,9 @@ const io = new Server(socketServer, {
 io.on('connection', (socket: Socket) => {
   console.log(`conect client: ${socket.id}`);
 
-  onFindUser(socket);
+  onGenerateKeyChat(socket);
+  onDelKeyChat(socket);
+  onGetKeyChat(socket);
   onGetSelf(socket);
   onGetSelf(socket);
   onUpdataChatServer(socket);

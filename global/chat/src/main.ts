@@ -23,6 +23,7 @@ import { onGetSelf } from './socketEvents/user/onGetSelf';
 import { onGetKeyChat } from './socketEvents/chat/key/onGetKeyChat';
 import { onDelKeyChat } from './socketEvents/chat/key/onDelKeyChat';
 import { onGenerateKeyChat } from './socketEvents/chat/key/onGenerateKeyChat';
+import { onJoinChat } from './socketEvents/chat/key/onJoinChat';
 
 dotenv.config();
 
@@ -53,6 +54,7 @@ const io = new Server(socketServer, {
 io.on('connection', (socket: Socket) => {
   console.log(`conect client: ${socket.id}`);
 
+  onJoinChat(socket);
   onGenerateKeyChat(socket);
   onDelKeyChat(socket);
   onGetKeyChat(socket);

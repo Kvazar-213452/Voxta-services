@@ -2,12 +2,17 @@ import { Socket } from 'socket.io';
 import { getMongoClient } from '../../models/mongoClient';
 import { verifyAuth } from '../../utils/verifyAuth';
 import { Db } from 'mongodb';
+import { decryptionMsg, encryptionMsg } from "../../utils/cryptoFunc";
+import { safeParseJSON } from "../../utils/utils";
 
 export function onGetSelf(socket: Socket): void {
-  socket.on('get_info_self', async (data: { type: string }) => {
+  socket.on('get_info_self', async (data: { data: any, type: string, key: string  }) => {
     try {
       const auth = verifyAuth(socket);
       if (!auth) return;
+
+      let dataDec: any = await decryptionMsg(data.data, data.type);
+      dataDec = safeParseJSON(dataDec);
 
       const client = await getMongoClient();
       const db: Db = client.db('users');
@@ -18,15 +23,20 @@ export function onGetSelf(socket: Socket): void {
       if (!userConfig) {
         socket.emit('get_info_self', { 
           code: 0,
-          type: data.type
+          type: dataDec.type
         });
         return;
       }
 
-      socket.emit('get_info_self', {
+      const messageToInsert = {
         code: 1,
         user: transformUserData(userConfig),
-        type: data.type
+        type: dataDec.type
+      };
+
+      socket.emit('get_info_self', {
+        code: 1,
+        data: await encryptionMsg(data.key, JSON.stringify(messageToInsert), data.type)
       });
 
     } catch (error) {

@@ -5,16 +5,21 @@ import { generateId } from "../../utils/generateId";
 import { sendCreateChat } from "../../utils/sendCreateChat";
 import { getMongoClient } from "../../models/mongoClient";
 import { uploadAvatar } from "../../utils/uploadData";
+import { decryptionMsg, encryptionMsg } from "../../utils/cryptoFunc";
+import { safeParseJSON } from "../../utils/utils";
 
 export function onCreateChat(socket: Socket): void {
-  socket.on("create_chat", async (data: { chat: Chat }) => {
+  socket.on("create_chat", async (data: { data: any, type: string, key: string }) => {
     try {
       const auth = verifyAuth(socket);
       if (!auth) return;
 
-      if (data.chat.avatar) {
-        const avatarUrl = await uploadAvatar(data.chat.avatar);
-        data.chat.avatar = avatarUrl;
+      let dataDec: any = await decryptionMsg(data.data, data.type);
+      dataDec = safeParseJSON(dataDec);
+
+      if (dataDec.chat.avatar) {
+        const avatarUrl = await uploadAvatar(dataDec.chat.avatar);
+        dataDec.chat.avatar = avatarUrl;
       }
 
       const client = await getMongoClient();
@@ -29,12 +34,12 @@ export function onCreateChat(socket: Socket): void {
 
       const dataConfig = {
         _id: "config" as any,
-        type: data.chat.privacy,
-        avatar: data.chat.avatar,
+        type: dataDec.chat.privacy,
+        avatar: dataDec.chat.avatar,
         participants: [socket.data.userId],
-        name: data.chat.name,
+        name: dataDec.chat.name,
         createdAt: new Date().toISOString(),
-        desc: data.chat.description,
+        desc: dataDec.chat.description,
         owner: socket.data.userId
       }
 
@@ -45,11 +50,10 @@ export function onCreateChat(socket: Socket): void {
 
       await userCollection.updateOne(
         { _id: "config" as any },
-        { $addToSet: { chats: chatId, type: data.chat.privacy } }
+        { $addToSet: { chats: chatId, type: dataDec.chat.privacy } }
       );
 
-      sendCreateChat(socket.data.userId, JSON.stringify(dataConfig), chatId);
-
+      sendCreateChat(socket.data.userId, JSON.stringify(await encryptionMsg(data.key, JSON.stringify({data: dataConfig}), data.type)), chatId);
     } catch (error: unknown) {
       console.log("CONFIG DOC:", error);
       let errorMessage = "Unknown error";

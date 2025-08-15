@@ -44,11 +44,6 @@ export function onSendMessage(socket: Socket): void {
         await collection.insertOne(messageToInsert);
 
         onSendMessage1(await encryptionMsg(data.key, JSON.stringify(messageToInsert), data.type));
-        // socket.emit("send_message_return", {
-        //   code: 1,
-        //   chatId: data.chatId,
-        //   message: messageToInsert
-        // });
       }
     } catch (error) {
       console.error("send_message error:", error);

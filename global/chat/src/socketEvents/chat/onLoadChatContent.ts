@@ -4,18 +4,23 @@ import { verifyAuth } from "../../utils/verifyAuth";
 import { getServerIdToChat } from "../../utils/serverChats";
 import { Db } from "mongodb";
 import { getIO } from '../../main';
+import { decryptionMsg, encryptionMsg } from "../../utils/cryptoFunc";
+import { safeParseJSON } from "../../utils/utils";
 
-export function onLoadChatContent(socket: Socket): void {
-  socket.on("load_chat_content", async (data: { chatId: string, type: string }) => {
+export async function onLoadChatContent(socket: Socket): Promise<void> {
+  socket.on("load_chat_content", async (data: { data: any, type: string, key: string }) => {
     try {
       const auth = verifyAuth(socket);
       if (!auth) return;
 
-      if (data.type === "server") {
-        let idServer = getServerIdToChat(data.chatId);
+      let dataDec: any = await decryptionMsg(data.data, data.type);
+      dataDec = safeParseJSON(dataDec);
+
+      if (dataDec.type === "server") {
+        let idServer = getServerIdToChat(dataDec.chatId);
         
         getIO().to(String(idServer)).emit("load_chat", {
-          idChat: data.chatId,
+          idChat: dataDec.chatId,
           from: socket.data.userId,
           idUserServer: socket.id
         });
@@ -23,7 +28,7 @@ export function onLoadChatContent(socket: Socket): void {
         const client = await getMongoClient();
         const db: Db = client.db("chats");
 
-        const collection = db.collection<any>(data.chatId);
+        const collection = db.collection<any>(dataDec.chatId);
 
         const config = await collection.findOne({ _id: "config" });
         if (!config) {
@@ -44,26 +49,36 @@ export function onLoadChatContent(socket: Socket): void {
           };
         }
         
-        if (data.type === "online") {
+        if (dataDec.type === "online") {
           let messages = await collection
             .find({ _id: { $ne: "config" } })
             .sort({ _id: -1 })
             .limit(100)
             .toArray();
 
-          socket.emit("load_chat_content_return", {
+          const messageToInsert = {
             code: 1,
-            chatId: data.chatId,
+            chatId: dataDec.chatId,
             messages: messages.reverse(),
             participants: participantsData,
             type: data.type
-          });
-        } else {
+          };
+
           socket.emit("load_chat_content_return", {
             code: 1,
-            chatId: data.chatId,
+            data: await encryptionMsg(data.key, JSON.stringify(messageToInsert), data.type)
+          });
+        } else {
+          const messageToInsert = {
+            code: 1,
+            chatId: dataDec.chatId,
             participants: participantsData,
             type: data.type
+          };
+
+          socket.emit("load_chat_content_return", {
+            code: 1,
+            data: await encryptionMsg(data.key, JSON.stringify(messageToInsert), data.type)
           });
         }
       }
@@ -71,7 +86,6 @@ export function onLoadChatContent(socket: Socket): void {
       console.log(`Error loading chat content:`, err);
       socket.emit("load_chat_content_return", {
         code: 0,
-        chatId: data.chatId,
         error: "server_error"
       });
     }

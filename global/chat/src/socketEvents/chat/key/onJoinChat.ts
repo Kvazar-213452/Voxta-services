@@ -11,9 +11,7 @@ export function onJoinChat(socket: Socket): void {
 
       const client = await getMongoClient();
       const chatsDb: Db = client.db("chats");
-
       const collections = await chatsDb.listCollections().toArray();
-
       let matchedChatName: string | null = null;
 
       for (const collInfo of collections) {
@@ -22,23 +20,20 @@ export function onJoinChat(socket: Socket): void {
         const chatConfig = await collection.findOne({ _id: "config" });
 
         if (chatConfig && chatConfig.key === data.key) {
-          // Додаємо учасника
           await collection.updateOne(
             { _id: "config" },
             { $addToSet: { participants: String(socket.data.userId) } }
           );
 
-          matchedChatName = collInfo.name; // запам'ятовуємо назву
-          break; // зупиняємось після першого збігу
+          matchedChatName = collInfo.name;
+          break;
         }
       }
 
       if (matchedChatName) {
-        // Підключаємось до бази users
         const usersDb: Db = client.db("users");
         const usersCollection = usersDb.collection<{ _id: string; chats?: string[] }>(String(socket.data.userId));
 
-        // Додаємо назву чату в config.chats
         await usersCollection.updateOne(
           { _id: "config" },
           { $addToSet: { chats: matchedChatName } }

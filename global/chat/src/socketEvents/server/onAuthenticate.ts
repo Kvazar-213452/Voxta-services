@@ -5,22 +5,27 @@ import { addServer } from '../../utils/serverChats';
 import { Db } from 'mongodb';
 import { SECRET_KEY } from '../../main'
 import { transforUser } from '../../utils/transform'
+import { decryptionMsg, encryptionMsg } from "../../utils/cryptoFunc";
+import { safeParseJSON } from "../../utils/utils";
 
 export function onAuthenticate(socket: Socket): void {
-  socket.on('authenticate', async (data: { token: string, chats }) => {
+  socket.on('authenticate', async (data: { data: any, type: string, key: string }) => {
+    let dataDec: any = await decryptionMsg(data.data, data.type);
+    dataDec = safeParseJSON(dataDec);
+
     try {
-      if (data.token === 'server') {
-        addServer(socket.id, data.chats);
+      if (dataDec.token === 'server') {
+        addServer(socket.id, dataDec.chats);
         socket.data.typeUser = 'ASO';
         socket.emit('authenticated', { code: 1, id: socket.id});
         return
       }
 
-      const decoded = jwt.verify(data.token, SECRET_KEY) as { userId: string };
+      const decoded = jwt.verify(dataDec.token, SECRET_KEY) as { userId: string };
 
       console.log(`user ${decoded.userId} authenticated.`);
       socket.data.userId = decoded.userId;
-      socket.data.token = data.token;
+      socket.data.token = dataDec.token;
       socket.data.typeUser = 'user';
 
       const client = await getMongoClient();
@@ -37,9 +42,13 @@ export function onAuthenticate(socket: Socket): void {
         return;
       }
 
-      socket.emit('authenticated', {
+      const dataCtypto = {
         code: 1,
         user: transforUser(userConfig)
+      };
+
+      socket.emit('authenticated', {
+        data: await encryptionMsg(data.key, JSON.stringify(dataCtypto), data.type)
       });
 
     } catch (error) {

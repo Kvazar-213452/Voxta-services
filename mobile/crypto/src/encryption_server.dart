@@ -10,6 +10,9 @@ class EncryptionServer {
   late AsymmetricKeyPair keyPair;
   late String publicKeyPem;
   late String privateKeyPem;
+  
+  // Максимальний розмір запиту (в байтах)
+  static const int maxRequestSize = 10 * 1024 * 1024; // 10MB
 
   void generateKey() {
     keyPair = EncryptionService.generateRSAKeyPair();
@@ -22,6 +25,42 @@ class EncryptionServer {
 
   String decryptionServer(Map<String, String> encryptedData) {
     return EncryptionService.decryptMessage(encryptedData);
+  }
+
+  // Middleware для перевірки розміру запиту
+  Middleware requestSizeLimit() {
+    return (Handler innerHandler) {
+      return (Request request) async {
+        if (request.headers['content-length'] != null) {
+          final contentLength = int.parse(request.headers['content-length']!);
+          if (contentLength > maxRequestSize) {
+            return Response.badRequest(
+              body: json.encode({
+                'error': 'Розмір запиту перевищує допустимий ліміт (${maxRequestSize ~/ (1024 * 1024)}MB)'
+              }),
+              headers: {'Content-Type': 'application/json'},
+            );
+          }
+        }
+        return await innerHandler(request);
+      };
+    };
+  }
+
+  // Безпечне читання body з обмеженням розміру
+  Future<String> safeReadBody(Request request) async {
+    final buffer = <int>[];
+    int totalBytes = 0;
+    
+    await for (final chunk in request.read()) {
+      totalBytes += chunk.length;
+      if (totalBytes > maxRequestSize) {
+        throw Exception('Розмір запиту перевищує допустимий ліміт');
+      }
+      buffer.addAll(chunk);
+    }
+    
+    return utf8.decode(buffer);
   }
 
   Future<void> startServer() async {
@@ -44,16 +83,25 @@ class EncryptionServer {
 
     app.post('/encryption', (Request request) async {
       try {
-        final body = await request.readAsString();
+        // Використовуємо безпечне читання body
+        final body = await safeReadBody(request);
         final data = json.decode(body);
 
         final publicKey = data['key'] as String;
         final message = data['data'] as String;
 
+        // Додаткова перевірка розміру даних
+        if (message.length > 1024 * 1024) { // 1MB для повідомлення
+          return Response.badRequest(
+            body: json.encode({'error': 'Повідомлення занадто велике'}),
+            headers: {'Content-Type': 'application/json'},
+          );
+        }
+
         final result = encryptionMsg(publicKey, message);
 
         return Response.ok(
-          json.encode({'code': 1, 'message' : result}),
+          json.encode({'code': 1, 'message': result}),
           headers: {'Content-Type': 'application/json'},
         );
       } catch (e) {
@@ -66,7 +114,8 @@ class EncryptionServer {
 
     app.post('/decrypt', (Request request) async {
       try {
-        final body = await request.readAsString();
+        // Використовуємо безпечне читання body
+        final body = await safeReadBody(request);
         final data = json.decode(body);
 
         final encryptedData = {
@@ -89,6 +138,7 @@ class EncryptionServer {
     });
 
     final handler = Pipeline()
+        .addMiddleware(requestSizeLimit()) // Додаємо middleware для перевірки розміру
         .addMiddleware((handler) {
           return (request) async {
             final response = await handler(request);
@@ -105,5 +155,6 @@ class EncryptionServer {
 
     final server = await serve(handler, '0.0.0.0', 4002);
     print('Сервер запущено на http://0.0.0.0:4002');
+    print('Максимальний розмір запиту: ${maxRequestSize ~/ (1024 * 1024)}MB');
   }
 }

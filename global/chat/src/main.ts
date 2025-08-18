@@ -21,6 +21,8 @@ import { onUpdataChatServer } from './socketEvents/server/onUpdataChatServer';
 import { onGetSelf } from './socketEvents/user/onGetSelf';
 import { onSaveProfile } from './socketEvents/user/onSaveProfile';
 
+import { onDelSelfInChat } from './socketEvents/chat/onDelSelfInChat';
+
 import { onGetKeyChat } from './socketEvents/chat/key/onGetKeyChat';
 import { onDelKeyChat } from './socketEvents/chat/key/onDelKeyChat';
 import { onGenerateKeyChat } from './socketEvents/chat/key/onGenerateKeyChat';
@@ -55,6 +57,7 @@ const io = new Server(socketServer, {
 io.on('connection', (socket: Socket) => {
   console.log(`conect client: ${socket.id}`);
 
+  onDelSelfInChat(socket);
   onSaveProfile(socket);
   onJoinChat(socket);
   onGenerateKeyChat(socket);

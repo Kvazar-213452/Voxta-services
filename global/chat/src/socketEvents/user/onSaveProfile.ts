@@ -3,7 +3,7 @@ import { getMongoClient } from "../../models/mongoClient";
 import { Db } from "mongodb";
 import { verifyAuth } from "../../utils/verifyAuth";
 import { uploadAvatar } from "../../utils/uploadData";
-import { decryptionMsg, encryptionMsg } from "../../utils/cryptoFunc";
+import { decryptionMsg } from "../../utils/cryptoFunc";
 import { safeParseJSON } from "../../utils/utils";
 
 export function onSaveProfile(socket: Socket): void {

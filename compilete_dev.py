@@ -33,7 +33,6 @@ if type == 1:
         (r"mobile\crypto", "dart run main.dart"),
         (r"pc\crypto", "npm run dev"),
         (r"global\status", "mvn compile exec:java"),
-        (r"global\traffic_jams", "mvn compile exec:java"),
     ]
 
     threads = []

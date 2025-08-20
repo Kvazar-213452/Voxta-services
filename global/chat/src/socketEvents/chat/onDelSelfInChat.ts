@@ -16,9 +16,6 @@ export function onDelSelfInChat(socket: Socket): void {
       let dataDec: any = await decryptionMsg(data.data, data.type);
       dataDec = safeParseJSON(dataDec);
 
-      console.log(dataDec)
-      console.log(socket.data.userId)
-
       const client = await getMongoClient();
 
       if (dataDec.typeChat === 'server') {

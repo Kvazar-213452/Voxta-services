@@ -19,6 +19,11 @@ export function generateKey() {
     fs.writeFileSync('public_key.pem', publicKey);
 }
 
+// Key files are not stored in git, so create them on first start.
+if (!fs.existsSync('private_key.pem') || !fs.existsSync('public_key.pem')) {
+    generateKey();
+}
+
 export interface EncryptedData {
   key: string;
   data: string;

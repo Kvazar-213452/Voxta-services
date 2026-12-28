@@ -1,5 +1,7 @@
 # 🚀 Voxta
 
+![Voxta services running locally](docs/screenshot.png)
+
 > **Hybrid messenger for the modern world. Powered by privacy, flexibility, and control.**
 
 ---
